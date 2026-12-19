@@ -1,4 +1,4 @@
-#include "HomeAssistantMQTT.h"
+#include "HomeAssistantMQTTV2.h"
 #define DEBUG
 #define CFG_ON_SERIAL
 
@@ -135,14 +135,40 @@ void HomeAssistantMQTT::publishConfigSwitch(String category, String name, String
   publishConfig("switch", category, "", "", name, icon, "", true, true, true, "", complement, startupValue);
 }
 
-void HomeAssistantMQTT::publishConfigText(String category, String name, String icon, String commandTopicName, String startupValue)
+void HomeAssistantMQTT::publishConfigText(String category, String name, String icon, String commandTopicName, String startupValue, int minLength, int maxLength)
 {
     String complement =
-        ",\"min\":0"
-        ",\"max\":255"
+        ",\"min\":" + String(minLength) +
+        ",\"max\":" + String(maxLength) +
         ",\"mode\":\"text\"";
 
     publishConfig("text", category, "", "", name, icon, "", true, false, false, commandTopicName, complement, startupValue);
+}
+
+void HomeAssistantMQTT::publishConfigLightRGB(String category, String name, String icon, String startupValue, String startupRgb)
+{
+  String nameForTopic = name;
+  nameForTopic.replace(" ", "_");
+  String rgbItem = nameForTopic + "_rgb";
+  String rgbCmdTopic = Manufacturer + "/" + MQTTDeviceName + "/set/" + rgbItem;
+
+  String complement =
+      ",\"payload_off\":\"false\",\"payload_on\":\"true\""
+      ",\"state_topic\":\"" + StateTopic + "\""
+      ",\"state_value_template\":\"{{ value_json." + nameForTopic + " }}\""
+      ",\"rgb_command_topic\":\"" + rgbCmdTopic + "\""
+      ",\"rgb_state_topic\":\"" + StateTopic + "\""
+      ",\"rgb_value_template\":\"{{ value_json." + rgbItem + " }}\"";
+
+  // command = true, stateTopic = false, template = false (we supplied our own above)
+  publishConfig("light", category, "", "", name, icon, "", true, false, false, "", complement, "");
+
+  // publishConfig only subscribes to the main command topic, so subscribe to the RGB one too
+  mqttClient->subscribe(rgbCmdTopic.c_str());
+
+  // publishConfig only stores startup values when stateTopic is true, so do it here
+  setValue(nameForTopic, startupValue);
+  setValue(rgbItem, startupRgb);
 }
 
 void HomeAssistantMQTT::publishConfigDeviceAutomation(String category, String type, String subtype)

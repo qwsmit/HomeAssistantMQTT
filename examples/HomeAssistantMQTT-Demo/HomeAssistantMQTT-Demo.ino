@@ -4,7 +4,7 @@
 #include "Arduino.h"
 #include "ESP8266WiFi.h"
 
-#include "HomeAssistantMQTT.h"
+#include "HomeAssistantMQTTV2.h"
 
 
 #define MQTTBUFFER       1024
@@ -142,7 +142,7 @@ void publishMqttConfig()
   String options[] = { "Open", "Close", "None" };
   mqtt.publishConfigSelect("config", "Startup init", "mdi:cog-refresh", options, 3, "Open");
   mqtt.publishConfigSwitch("config", "Enabled", "mdi:blur", "true");
-  mqtt.publishConfigText("config", "Text value", "mdi:text", "Text", "Hello");
+  mqtt.publishConfigText("config", "Text value", "mdi:text", "Text", "Hello", 0, 255);
 
   String eventtypes[] = { "up_pressed", "up_released", "down_pressed", "down_released" };
   mqtt.publishConfigEvent("", "Button", eventtypes, 4);
